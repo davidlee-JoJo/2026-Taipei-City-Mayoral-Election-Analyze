@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>2026 臺北市長選舉｜全臺北市 12 區 456 里得票互動地圖</title>
   <style>
     :root {
@@ -71,6 +71,28 @@
     :where(button, a, input, select, [tabindex="0"]):focus-visible {
       outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
+    }
+
+    /* Touch screens: enlarge hit targets to at least 44x44 CSS px (WCAG 2.5.5) */
+    @media (pointer: coarse) {
+      .btn,
+      .pill,
+      .dist-btn,
+      .search-input {
+        min-height: 44px;
+      }
+      .btn {
+        min-width: 44px;
+        padding: 8px 12px;
+        font-size: 0.85rem;
+      }
+      .dist-btn,
+      .pill {
+        padding: 8px 14px;
+        font-size: 0.85rem;
+      }
+      .search-input { font-size: 1rem; }
+      tbody td { padding: 12px 10px; }
     }
 
     header {
@@ -214,6 +236,67 @@
       main { grid-template-columns: 1fr; }
     }
 
+    @media (max-width: 768px) {
+      header { padding: 12px 14px; }
+      main { padding: 12px 14px 22px; gap: 14px; }
+      .title-group h1 { font-size: 1.08rem; line-height: 1.35; }
+      .title-group p { font-size: 0.78rem; }
+      .header-top { flex-direction: column; align-items: stretch; }
+      .kpi-strip { flex-wrap: wrap; }
+      .kpi-card { flex: 1 1 100%; padding: 8px 12px; }
+      .district-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .dist-btn { flex: 0 0 auto; }
+      .map-toolbar { padding: 10px 12px; gap: 8px; }
+      .legend { font-size: 0.76rem; gap: 10px; }
+      .side-panel { max-height: none; }
+      .table-wrap { max-height: 60vh; }
+      footer { padding: 0 14px 22px; }
+    }
+
+    @media (max-width: 560px) {
+      /* Tooltip becomes a bottom sheet so touch users can read it and dismiss by tapping the map */
+      #map-tooltip {
+        position: fixed;
+        left: 8px !important;
+        right: 8px !important;
+        top: auto !important;
+        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        width: auto;
+        max-width: none;
+        max-height: 60vh;
+        overflow-y: auto;
+        padding: 14px 16px;
+      }
+      .tt-list { gap: 6px; }
+      .tt-footer { grid-template-columns: repeat(3, 1fr); }
+      /* Bottom sheet must be interactive so the close button works */
+      #map-tooltip.visible { pointer-events: auto; }
+      .tt-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 1.1rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+    }
+
+    .tt-close { display: none; }
+    @media (max-width: 560px) { .tt-close { display: inline-flex; } }
+
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -312,11 +395,12 @@
       background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f5f9 100%);
       overflow: hidden;
       user-select: none;
-      touch-action: pan-y;
+      -webkit-user-select: none;
+      touch-action: none;
     }
 
     @media (max-width: 768px) {
-      .map-stage { height: 480px; }
+      .map-stage { height: 58vh; min-height: 340px; max-height: 520px; }
     }
 
     #taipei-map {
@@ -415,6 +499,8 @@
       position: absolute;
       left: 14px;
       bottom: 12px;
+      right: 14px;
+      max-width: max-content;
       background: rgba(255, 255, 255, 0.92);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -423,6 +509,12 @@
       color: var(--text-secondary);
       pointer-events: none;
       backdrop-filter: blur(4px);
+    }
+
+    .hint-touch { display: none; }
+    @media (pointer: coarse), (max-width: 768px) {
+      .hint-desktop { display: none; }
+      .hint-touch { display: inline; }
     }
 
     /* Floating hover tooltip */
@@ -468,6 +560,13 @@
       font-size: 0.75rem;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .tt-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .tt-badge {
@@ -816,7 +915,10 @@
             <g id="layer-district-labels" pointer-events="none"></g>
           </g>
         </svg>
-        <div class="map-hint">滑鼠移上各里查看 6 候選人票數與 %｜滾輪縮放、拖曳平移｜點擊上方行政區可快速聚焦</div>
+        <div class="map-hint">
+          <span class="hint-desktop">滑鼠移上各里查看 6 候選人票數與 %｜滾輪縮放、拖曳平移｜點擊上方行政區可快速聚焦</span>
+          <span class="hint-touch">點一下各里查看票數｜雙指縮放、拖曳平移｜點一下地圖空白處關閉</span>
+        </div>
       </div>
     </section>
 
@@ -1043,18 +1145,21 @@
       pathEl.dataset.district = p.district;
 
       pathEl.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
         hoveredKey = p.key;
         showTooltip(p, e.clientX, e.clientY);
         syncActiveState();
       });
 
       pathEl.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
         if (hoveredKey === p.key) {
           positionTooltip(e.clientX, e.clientY);
         }
       });
 
-      pathEl.addEventListener('pointerleave', () => {
+      pathEl.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
         if (hoveredKey === p.key) {
           hoveredKey = null;
           hideTooltip();
@@ -1257,7 +1362,10 @@
             <div class="tt-title">${p.district} ${p.name}</div>
             <div class="tt-sub">${stationDesc}</div>
           </div>
-          <span class="tt-badge ${badgeClass}">${badgeText}</span>
+          <div class="tt-head-actions">
+            <span class="tt-badge ${badgeClass}">${badgeText}</span>
+            <button type="button" class="tt-close" aria-label="關閉得票明細" data-close-tooltip>×</button>
+          </div>
         </div>
         <ul class="tt-list">${rows}</ul>
         <div class="tt-footer">
@@ -1267,6 +1375,17 @@
         </div>
       `;
     }
+
+    tooltip.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-tooltip]')) {
+        hideTooltip();
+        if (pinnedKey) {
+          pinnedKey = null;
+          renderPinnedDetail();
+          syncActiveState();
+        }
+      }
+    });
 
     function showTooltip(props, clientX, clientY) {
       tooltip.innerHTML = buildCandidateHTML(props);
@@ -1397,6 +1516,15 @@
       const f = featureByKey.get(pinnedKey);
       if (!f) return;
       box.innerHTML = buildCandidateHTML(f.properties);
+      // On touch / narrow screens the detail appears as a bottom sheet over the map.
+      if (isTouchViewport()) {
+        showTooltip(f.properties, window.innerWidth / 2, window.innerHeight);
+      }
+    }
+
+    function isTouchViewport() {
+      return window.matchMedia('(pointer: coarse)').matches ||
+        window.matchMedia('(max-width: 560px)').matches;
     }
 
     // Filter pills & search
@@ -1497,25 +1625,110 @@
       zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, sx, sy);
     }, { passive: false });
 
+    // Pointer tracking that works for both mouse drag and touch pan/pinch.
+    const activePointers = new Map();
+    let lastTap = { time: 0, x: 0, y: 0 };
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let movedDuringGesture = false;
+
+    function pointerDistance() {
+      const pts = [...activePointers.values()];
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      return Math.hypot(dx, dy);
+    }
+
+    function clientToSvg(clientX, clientY) {
+      const rect = svg.getBoundingClientRect();
+      return [
+        ((clientX - rect.left) / rect.width) * SVG_W,
+        ((clientY - rect.top) / rect.height) * SVG_H,
+      ];
+    }
+
     svg.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      isDragging = true;
-      svg.classList.add('dragging');
-      dragStart = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      movedDuringGesture = false;
+
+      if (activePointers.size === 2) {
+        pinchStartDist = pointerDistance();
+        pinchStartZoom = zoom;
+        isDragging = false;
+      } else {
+        isDragging = true;
+        svg.classList.add('dragging');
+        dragStart = { x: e.clientX, y: e.clientY };
+      }
+      if (svg.setPointerCapture) {
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      }
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      const prev = activePointers.get(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2 && pinchStartDist > 0) {
+        const dist = pointerDistance();
+        if (Math.abs(dist - pinchStartDist) > 4) movedDuringGesture = true;
+        const targetZoom = Math.max(0.85, Math.min(8, pinchStartZoom * (dist / pinchStartDist)));
+        const pts = [...activePointers.values()];
+        const [mx, my] = clientToSvg((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+        const ratio = targetZoom / zoom;
+        panX = mx - (mx - panX) * ratio;
+        panY = my - (my - panY) * ratio;
+        zoom = targetZoom;
+        applyTransform();
+        return;
+      }
+
       if (!isDragging) return;
       const rect = svg.getBoundingClientRect();
       const dx = ((e.clientX - dragStart.x) / rect.width) * SVG_W;
       const dy = ((e.clientY - dragStart.y) / rect.height) * SVG_H;
+      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 6) movedDuringGesture = true;
       panX += dx;
       panY += dy;
       dragStart = { x: e.clientX, y: e.clientY };
       applyTransform();
     });
 
-    window.addEventListener('pointerup', () => {
+    window.addEventListener('pointerup', (e) => {
+      activePointers.delete(e.pointerId);
+
+      if (activePointers.size < 2) pinchStartDist = 0;
+
+      if (isDragging) {
+        isDragging = false;
+        svg.classList.remove('dragging');
+      }
+
+      // Touch tap (no drag) toggles the pinned detail + bottom-sheet tooltip.
+      if (e.pointerType !== 'mouse' && !movedDuringGesture) {
+        const now = Date.now();
+        const isDouble = now - lastTap.time < 320 &&
+          Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
+        lastTap = { time: now, x: e.clientX, y: e.clientY };
+
+        const target = e.target.closest ? e.target.closest('.village-path') : null;
+        if (isDouble && target) {
+          const f = featureByKey.get(target.dataset.key);
+          if (f) {
+            const [sx, sy] = clientToSvg(e.clientX, e.clientY);
+            zoomBy(1.8, sx, sy);
+          }
+        } else if (!target) {
+          hideTooltip();
+        }
+      }
+    });
+
+    window.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDist = 0;
       if (isDragging) {
         isDragging = false;
         svg.classList.remove('dragging');
